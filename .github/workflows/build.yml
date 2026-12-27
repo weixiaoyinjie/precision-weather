@@ -1,6 +1,8 @@
 name: Build APKs
 
-on: [workflow_dispatch, push]
+on:
+  workflow_dispatch:
+  push:
 
 jobs:
   build:
@@ -14,15 +16,21 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Generate shared signing key
+        run: keytool -genkeypair -keystore shared.jks -storepass precision123 -keypass precision123 -alias weather -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Precision Weather'
 
-      - run: keytool -genkeypair -keystore shared.jks -storepass precision123 -keypass precision123 -alias weather -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Precision Weather'
-
-      - run: gradle :phone:assembleDebug :watch:assembleDebug
+      - name: Build Phone and Watch APKs
+        run: gradle :phone:assembleDebug :watch:assembleDebug --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
