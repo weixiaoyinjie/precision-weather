@@ -11,6 +11,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Extract project ZIP
+        run: |
+          mkdir -p extracted
+          unzip -o precision-weather.zip -d extracted
+
+      - name: Find Gradle Project
+        run: |
+          SETTINGS=$(find extracted -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \) -print -quit)
+          if [ -z "$SETTINGS" ]; then
+            echo "ERROR: Gradle project files missing"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$SETTINGS")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Project directory: $PROJECT_DIR"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -32,18 +48,6 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Find Gradle Project
-        run: |
-          find . -maxdepth 5 -type f
-          SETTINGS=$(find . -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \) -print -quit)
-          if [ -z "$SETTINGS" ]; then
-            echo "ERROR: Gradle project files missing"
-            exit 1
-          fi
-          PROJECT_DIR=$(dirname "$SETTINGS")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Project directory: $PROJECT_DIR"
-
       - name: Generate shared signing key
         run: |
           cd "$PROJECT_DIR"
@@ -57,6 +61,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Precision-Weather-APKs
+          if-no-files-found: error
           path: |
-            **/phone/build/outputs/apk/debug/*.apk
-            **/watch/build/outputs/apk/debug/*.apk
+            extracted/**/phone/build/outputs/apk/debug/*.apk
+            extracted/**/watch/build/outputs/apk/debug/*.apk
