@@ -21,7 +21,6 @@ jobs:
           echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
           echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "/usr/local/lib/android/sdk/platform-tools" >> "$GITHUB_PATH"
 
       - name: Install Android SDK
         run: |
@@ -33,16 +32,31 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Find Gradle Project
+        run: |
+          find . -maxdepth 5 -type f
+          SETTINGS=$(find . -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \) -print -quit)
+          if [ -z "$SETTINGS" ]; then
+            echo "ERROR: Gradle project files missing"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$SETTINGS")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Project directory: $PROJECT_DIR"
+
       - name: Generate shared signing key
         run: |
+          cd "$PROJECT_DIR"
           keytool -genkeypair -keystore shared.jks -storepass precision123 -keypass precision123 -alias weather -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Precision Weather"
 
       - name: Build Phone and Watch APKs
-        run: gradle :phone:assembleDebug :watch:assembleDebug --stacktrace
+        run: |
+          cd "$PROJECT_DIR"
+          gradle :phone:assembleDebug :watch:assembleDebug --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
           name: Precision-Weather-APKs
           path: |
-            phone/build/outputs/apk/debug/*.apk
-            watch/build/outputs/apk/debug/*.apk
+            **/phone/build/outputs/apk/debug/*.apk
+            **/watch/build/outputs/apk/debug/*.apk
