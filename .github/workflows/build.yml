@@ -1,4 +1,4 @@
-name: Build APKs
+name: Build Precision Weather V0.2
 
 on:
   workflow_dispatch:
@@ -11,10 +11,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Extract project ZIP
+      - name: Extract V0.2 Project
         run: |
+          rm -rf extracted
           mkdir -p extracted
-          unzip -o precision-weather.zip -d extracted
+          unzip -o precision-weather-v0.2.zip -d extracted
 
       - name: Find Gradle Project
         run: |
@@ -53,14 +54,15 @@ jobs:
           cd "$PROJECT_DIR"
           keytool -genkeypair -keystore shared.jks -storepass precision123 -keypass precision123 -alias weather -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Precision Weather"
 
-      - name: Build Phone and Watch APKs
+      - name: Build V0.2 Phone and Watch APKs
         run: |
           cd "$PROJECT_DIR"
-          gradle :phone:assembleDebug :watch:assembleDebug --stacktrace
+          gradle clean :phone:assembleDebug :watch:assembleDebug --no-build-cache --rerun-tasks --stacktrace
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload V0.2 APKs
+        uses: actions/upload-artifact@v4
         with:
-          name: Precision-Weather-APKs
+          name: Precision-Weather-V0.2-APKs
           if-no-files-found: error
           path: |
             extracted/**/phone/build/outputs/apk/debug/*.apk
